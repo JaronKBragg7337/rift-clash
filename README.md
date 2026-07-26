@@ -1,5 +1,7 @@
 # Rift Clash
 
+### ▶ Play it now: **https://rift-clash.vercel.app**
+
 A browser-based, League of Legends–style MOBA. Server-authoritative simulation in Node,
 3D rendering in Three.js, real-time multiplayer over Socket.IO, and a full bot roster so
 you can play a complete 5v5 match solo.
@@ -7,6 +9,11 @@ you can play a complete 5v5 match solo.
 Everything you see is generated at runtime — champion models, portraits, item icons, map
 terrain, particle effects, and all audio are procedural. There are no binary art or sound
 assets in this repository.
+
+**The deployed site needs no backend.** The authoritative simulation has no Node
+dependencies, so the exact same code that runs on the game server also runs inside your
+browser tab (`client/src/local-host.ts`). Play vs Bots is therefore fully playable from a
+static host; only human-vs-human multiplayer needs a running server.
 
 ---
 
@@ -38,12 +45,24 @@ Then open **http://localhost:3001**.
 
 ### Multiplayer
 
-Open the URL in two browser tabs (or on two machines on the same LAN) and have both
-players choose **MULTIPLAYER** on the menu. They will be placed in the same lobby and the
-remaining slots are filled with bots. To play across a network, start Vite with
-`--host` or use the production build and connect to the host machine's IP on port 3001.
+Human-vs-human needs a running game server, because WebSockets can't be hosted on a
+static site. Run `npm start`, then have both players open the server URL and choose
+**MULTIPLAYER**. They land in the same lobby and the remaining slots fill with bots.
+
+To play across a network, run the production build on the host machine and connect to its
+IP on port 3001. The deployed Vercel client can also be pointed at any reachable server:
+
+```
+https://rift-clash.vercel.app/?server=ws://<host-ip>:3001
+```
 
 Set a different server port with `RIFTCLASH_PORT=4000 npm start`.
+
+### Deploying your own copy
+
+`vercel.json` is already configured (`npm run build:web` → `client/dist`). Any static host
+works — Vercel, Netlify, GitHub Pages, or an S3 bucket. There is no backend to provision
+unless you want networked multiplayer.
 
 ---
 
