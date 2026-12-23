@@ -44,6 +44,8 @@ body {
   position: absolute;
   inset: 0;
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .overlay-canvas {
@@ -1353,4 +1355,471 @@ button.danger {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-bright);
+}
+
+/* ---------------------------------------------------------------- PHONES */
+
+.touch-row {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html,
+  body,
+  .hud,
+  .game-canvas {
+    touch-action: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .champ-grid,
+  .cs-root,
+  .team-column,
+  .shop-items,
+  .shop-cats,
+  .shop-detail,
+  .chat-log,
+  .modal,
+  .scoreboard {
+    touch-action: pan-x pan-y;
+  }
+
+  button,
+  .ability-slot,
+  .item-slot,
+  .shop-cat,
+  .champ-card {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .touch-row {
+    display: flex;
+    position: absolute;
+    left: 8px;
+    bottom: 128px;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .touch-row button {
+    padding: 11px 13px;
+    font-size: 13px;
+    min-width: 82px;
+  }
+
+  .hint-bar {
+    display: none;
+  }
+
+  .shop-item.picked {
+    border: 2px solid var(--gold);
+  }
+}
+
+@media (max-width: 820px), (max-height: 480px) and (max-width: 1000px) {
+  #app {
+    height: 100dvh;
+  }
+
+  /* Champion select: teams as two rows of faces, champions in the middle, Lock In always on screen. */
+  .cs-root {
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+
+  .cs-header h2 {
+    display: none;
+  }
+
+  .cs-header button {
+    padding: 9px 16px;
+  }
+
+  .cs-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cs-center {
+    flex: 1;
+    gap: 8px;
+  }
+
+  .team-column {
+    flex: none;
+    flex-direction: row;
+    gap: 5px;
+    overflow: visible;
+  }
+
+  .team-column h3 {
+    display: none;
+  }
+
+  .cs-slot {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    border-left-width: 1px;
+    border-top-width: 3px;
+  }
+
+  .cs-slot.order {
+    border-left-color: var(--border);
+    border-top-color: var(--order);
+  }
+
+  .cs-slot.chaos {
+    border-left-color: var(--border);
+    border-top-color: var(--chaos);
+  }
+
+  .cs-slot.me {
+    border-color: var(--gold);
+  }
+
+  .cs-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cs-slot-info {
+    flex: none;
+    width: 100%;
+    text-align: center;
+  }
+
+  .cs-slot-name {
+    font-size: 10px;
+  }
+
+  .cs-slot-sub {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .role-picker {
+    gap: 5px;
+  }
+
+  .role-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 2px;
+    font-size: 12px;
+  }
+
+  .champ-grid {
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 7px;
+  }
+
+  .champ-card-name {
+    font-size: 11px;
+  }
+
+  .champ-detail {
+    flex: none;
+    min-height: 0;
+    max-height: 30%;
+    padding: 9px;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  .champ-detail-portrait {
+    width: 54px;
+    height: 54px;
+  }
+
+  .champ-detail-info h3 {
+    font-size: 16px;
+  }
+
+  .ability-row {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .ability-chip {
+    font-size: 12px;
+  }
+
+  .ability-chip b {
+    font-size: 12px;
+  }
+
+  .cs-footer button {
+    flex: 1;
+    padding: 14px;
+  }
+
+  /* Loading */
+  .loading-teams {
+    gap: 14px;
+  }
+
+  .loading-player {
+    width: 160px;
+  }
+
+  /* The match */
+  .hud-top {
+    top: env(safe-area-inset-top, 0);
+    left: 0;
+    transform: none;
+    gap: 7px;
+    padding: 5px 9px;
+    border-radius: 0 0 8px 0;
+  }
+
+  .hud-objectives {
+    display: none;
+  }
+
+  .minimap-wrap {
+    top: max(6px, env(safe-area-inset-top));
+    bottom: auto;
+    right: 6px;
+  }
+
+  .minimap {
+    width: 128px;
+    height: 128px;
+  }
+
+  .kill-feed {
+    top: 148px;
+    right: 6px;
+    max-width: 210px;
+  }
+
+  .hud-resources {
+    top: 46px;
+    bottom: auto;
+    left: 10px;
+    right: auto;
+    align-items: flex-start;
+  }
+
+  .chat-box {
+    display: none;
+  }
+
+  .hud-bottom {
+    left: 0;
+    right: 0;
+    transform: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px 9px;
+    padding: 8px 8px max(9px, env(safe-area-inset-bottom));
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .stats-column {
+    display: none;
+  }
+
+  .player-portrait {
+    display: block;
+    width: 42px;
+    height: 42px;
+  }
+
+  .player-level {
+    width: 21px;
+    height: 21px;
+    font-size: 11px;
+  }
+
+  .bars-column {
+    width: auto;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(3, 24px);
+    grid-template-rows: repeat(2, 24px);
+  }
+
+  .item-slot {
+    width: 24px;
+    height: 24px;
+  }
+
+  .trinket-slot {
+    display: none;
+  }
+
+  .abilities-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .ability-slot {
+    width: 60px;
+    height: 60px;
+  }
+
+  .ability-slot.summoner {
+    width: 46px;
+    height: 46px;
+  }
+
+  .ability-slot .levelup {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 26px;
+    border-radius: 0;
+    font-size: 18px;
+    transform: none;
+    animation: none;
+  }
+
+  .ability-slot:has(.levelup:not([style*="none"])) {
+    filter: none;
+  }
+
+  .respawn-overlay .big {
+    font-size: 46px;
+  }
+
+  /* Shop, scores, settings, results: the whole screen */
+  .shop {
+    inset: 0;
+    transform: none;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+
+  .shop-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shop-cats {
+    flex: none;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shop-cat {
+    flex: none;
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+
+  .shop-items {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .shop-detail {
+    flex: none;
+    height: 34%;
+    font-size: 13px;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .shop-footer {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px;
+  }
+
+  .scoreboard {
+    left: 4px;
+    right: 4px;
+    transform: translateY(-50%);
+    min-width: 0;
+    max-height: 88%;
+    padding: 8px;
+    overflow: auto;
+  }
+
+  .modal {
+    min-width: 0;
+    width: calc(100% - 20px);
+    padding: 16px;
+  }
+
+  .postgame {
+    padding: 14px 8px;
+    overflow: auto;
+  }
+
+  .menu-notice {
+    padding: 11px 12px;
+  }
+}
+
+/* A phone turned sideways: keep the match clear, one thin strip along the bottom. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .cs-body {
+    overflow-y: auto;
+  }
+
+  .cs-center {
+    flex: none;
+  }
+
+  .champ-detail {
+    max-height: none;
+  }
+
+  .champ-grid {
+    flex: none;
+    max-height: none;
+  }
+
+  .hud-bottom {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    display: flex;
+  }
+
+  .bars-column {
+    width: 130px;
+  }
+
+  .ability-slot {
+    width: 48px;
+    height: 48px;
+  }
+
+  .minimap {
+    width: 104px;
+    height: 104px;
+  }
+
+  .touch-row {
+    bottom: 76px;
+  }
 }

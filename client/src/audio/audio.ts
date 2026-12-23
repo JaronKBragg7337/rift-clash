@@ -28,6 +28,7 @@ export class AudioEngine {
   init() {
     if (this.ctx) return;
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return; // no sound support: the game still plays, silently
     this.ctx = new Ctor();
     const master = this.ctx.createGain();
     master.gain.value = this.volumes.master;

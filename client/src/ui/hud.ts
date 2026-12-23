@@ -24,7 +24,13 @@ export interface HudCallbacks {
   onMinimapClick: (world: { x: number; y: number }, rightClick: boolean) => void;
   onSurrender: () => void;
   onOpenSettings: () => void;
+  onAbility: (slot: AbilityKey) => void;
+  onSummoner: (slot: 1 | 2) => void;
+  onRecall: () => void;
 }
+
+/** A phone or tablet: fingers, no keyboard. */
+const TOUCH = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -81,6 +87,9 @@ export class Hud {
   private shopCategory = "recommended";
   private selectedShopItem: ItemDefinition | null = null;
   private killFeedItems: { el: HTMLElement; expires: number }[] = [];
+
+  private tappedItem: string | null = null;
+  private shopAfford = -1;
 
   chatFocused = false;
   scoreboardVisible = false;
@@ -169,6 +178,7 @@ export class Hud {
         audio.play("ui_click");
       };
       slot.append(glyph, keyLabel, rank, cd, lvl);
+      slot.onclick = () => this.cb.onAbility(key);
       abilityRow.appendChild(slot);
       this.abilitySlots.set(key, slot);
     }
@@ -181,6 +191,7 @@ export class Hud {
       cd.style.display = "none";
       cd.style.fontSize = "13px";
       slot.append(glyph, keyLabel, cd);
+      slot.onclick = () => this.cb.onSummoner(s === "summoner1" ? 1 : 2);
       abilityRow.appendChild(slot);
       this.abilitySlots.set(s, slot);
     }
@@ -221,6 +232,17 @@ export class Hud {
     res.append(this.goldEl, this.csEl, this.kdaEl);
     this.root.appendChild(res);
 
+    // ---- buttons for a phone, where there is no keyboard
+    const touchRow = el("div", "touch-row");
+    const shopBtn = el("button", "", "Shop");
+    shopBtn.onclick = () => this.toggleShop();
+    const homeBtn = el("button", "", "Go home");
+    homeBtn.onclick = () => this.cb.onRecall();
+    const scoreBtn = el("button", "", "Scores");
+    scoreBtn.onclick = () => this.toggleScoreboard(!this.scoreboardVisible);
+    touchRow.append(shopBtn, homeBtn, scoreBtn);
+    this.root.appendChild(touchRow);
+
     // ---- minimap
     const mmWrap = el("div", "minimap-wrap");
     mmWrap.appendChild(this.minimap.canvas);
@@ -240,6 +262,7 @@ export class Hud {
     // ---- scoreboard
     this.scoreboardEl = el("div", "scoreboard");
     this.scoreboardEl.style.display = "none";
+    if (TOUCH) this.scoreboardEl.onclick = () => this.toggleScoreboard(false);
     this.root.appendChild(this.scoreboardEl);
 
     // ---- chat
@@ -278,7 +301,9 @@ export class Hud {
     const hints = el(
       "div",
       "hint-bar",
-      "Right-click move · A+click attack-move · Q W E R abilities · D F summoners · B recall · P shop · Tab scoreboard · Enter chat · G ping · Y lock camera"
+      TOUCH
+        ? "Tap the ground to walk · tap an enemy to attack · tap an ability to use it"
+        : "Right-click move · A+click attack-move · Q W E R abilities · D F summoners · B recall · P shop · Tab scoreboard · Enter chat · G ping · Y lock camera"
     );
     this.root.appendChild(hints);
   }
@@ -304,7 +329,7 @@ export class Hud {
     const h = el("h3", "", "SHOP");
     this.shopGoldEl = el("div", "", "500 gold");
     this.shopGoldEl.style.color = "var(--gold-bright)";
-    const close = el("button", "", "Close (P)");
+    const close = el("button", "", TOUCH ? "Close" : "Close (P)");
     close.onclick = () => this.toggleShop(false);
     header.append(h, this.shopGoldEl, close);
 
@@ -341,7 +366,7 @@ export class Hud {
 
     const footer = el("div", "shop-footer");
     footer.append(
-      el("span", "", "Left-click to buy · right-click an owned item to sell"),
+      el("span", "", TOUCH ? "Tap an item to read it, tap again to buy" : "Left-click to buy · right-click an owned item to sell"),
       el("span", "", "You must be near your fountain to shop")
     );
     (footer.children[0] as HTMLElement).style.color = "var(--text-dim)";
@@ -372,7 +397,7 @@ export class Hud {
     list.sort((a, b) => a.cost - b.cost);
 
     for (const item of list) {
-      const cell = el("div", "shop-item" + (gold >= item.cost ? " affordable" : ""));
+      const cell = el("div", "shop-item" + (gold >= item.cost ? " affordable" : "") + (this.tappedItem === item.id ? " picked" : ""));
       cell.style.backgroundImage = `url(${itemIcon(item, 64)})`;
       cell.style.backgroundSize = "cover";
       const cost = el("div", "cost", String(item.cost));
@@ -384,6 +409,14 @@ export class Hud {
         audio.play("ui_hover");
       };
       cell.onclick = () => {
+        if (TOUCH && this.tappedItem !== item.id) {
+          this.tappedItem = item.id;
+          this.selectedShopItem = item;
+          this.renderShopDetail(item);
+          this.shopItemsEl.querySelectorAll(".picked").forEach((x) => x.classList.remove("picked"));
+          cell.classList.add("picked");
+          return;
+        }
         this.cb.onBuyItem(item.id);
       };
       this.shopItemsEl.appendChild(cell);
@@ -693,7 +726,14 @@ export class Hud {
     }
 
     if (this.scoreboardVisible) this.renderScoreboard(snap.scoreboard, snap.selfId);
-    if (this.shopOpen) this.renderShopItems();
+    // Redrawing the shelf every frame would swallow clicks, so only when something became (un)affordable.
+    if (this.shopOpen) {
+      const afford = [...this.items.values()].filter((i) => self.gold >= i.cost).length;
+      if (afford !== this.shopAfford) {
+        this.shopAfford = afford;
+        this.renderShopItems();
+      }
+    }
   }
 
   private canLevelAbility(self: ChampionSnapshot, key: AbilityKey, maxRank: number): boolean {

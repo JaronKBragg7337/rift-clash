@@ -98,6 +98,7 @@ export class SceneManager {
     const h = window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.camera.fov = w < h ? 58 : 42; // an upright phone sees more of the lane
     this.camera.updateProjectionMatrix();
   }
 

@@ -86,7 +86,13 @@ export class GameController {
           }
         },
         onSurrender: () => this.net.send({ type: "surrender_vote" }),
-        onOpenSettings: () => this.openSettings()
+        onOpenSettings: () => this.openSettings(),
+        onAbility: (slot) => this.tapAbility(slot),
+        onSummoner: (slot) => this.tapSummoner(slot),
+        onRecall: () => {
+          this.net.send({ type: "recall" });
+          audio.play("recall");
+        }
       },
       settings
     );
@@ -134,6 +140,10 @@ export class GameController {
     this.scene.renderer.dispose();
     this.scene.canvas.remove();
     window.removeEventListener("keydown", this.onKeyDown);
+    window.removeEventListener("pointerdown", this.onTouchDown);
+    window.removeEventListener("pointermove", this.onTouchMove);
+    window.removeEventListener("pointerup", this.onTouchUp);
+    window.removeEventListener("pointercancel", this.onTouchUp);
     window.removeEventListener("keyup", this.onKeyUp);
   }
 
@@ -262,6 +272,10 @@ export class GameController {
     void canvas;
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("pointerdown", this.onTouchDown);
+    window.addEventListener("pointermove", this.onTouchMove);
+    window.addEventListener("pointerup", this.onTouchUp);
+    window.addEventListener("pointercancel", this.onTouchUp);
     window.addEventListener("mousemove", this.onMouseMove);
     window.addEventListener("mousedown", this.onMouseDown);
     window.addEventListener("mouseup", this.onMouseUp);
@@ -273,7 +287,109 @@ export class GameController {
     window.addEventListener("blur", () => this.keysDown.clear());
   }
 
+  // ---- touch: tap or drag on the ground to walk, tap an enemy to attack it, tap an ability to use it.
+
+  private touchId: number | null = null;
+  private lastTouchAt = -1e9;
+  private lastTouchMoveAt = 0;
+
+  /** Browsers replay a tap as a mouse click; those copies are skipped. */
+  private fromTouch() {
+    return performance.now() - this.lastTouchAt < 900;
+  }
+
+  private aimAt(e: PointerEvent) {
+    this.mouse.x = e.clientX;
+    this.mouse.y = e.clientY;
+    const world = this.scene.screenToWorld(e.clientX, e.clientY);
+    if (world) this.mouseWorld = world;
+    this.updateHover();
+  }
+
+  private onTouchDown = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    this.lastTouchAt = performance.now();
+    if ((e.target as HTMLElement).closest(".hud > *, .modal-backdrop")) return;
+    if (this.settings.isOpen() || this.touchId !== null) return;
+    this.aimAt(e);
+    if (this.castMode) {
+      this.executeCast(this.castMode.slot);
+      return;
+    }
+    this.touchId = e.pointerId;
+    const target = this.hoverEntityId ? this.findEnemyTarget(this.hoverEntityId) : null;
+    if (target) this.net.send({ type: "attack_target", targetEntityId: target });
+    else this.net.send({ type: "move_command", target: this.mouseWorld, attackMove: false });
+    this.lastTouchMoveAt = performance.now();
+  };
+
+  private onTouchMove = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || e.pointerId !== this.touchId) return;
+    this.lastTouchAt = performance.now();
+    if (Math.hypot(e.clientX - this.mouse.x, e.clientY - this.mouse.y) < 14) return;
+    if (this.lastTouchAt - this.lastTouchMoveAt < 150) return;
+    this.lastTouchMoveAt = this.lastTouchAt;
+    this.aimAt(e);
+    this.net.send({ type: "move_command", target: this.mouseWorld, attackMove: false });
+  };
+
+  private onTouchUp = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    this.lastTouchAt = performance.now();
+    if (e.pointerId === this.touchId) this.touchId = null;
+  };
+
+  /** Nearest enemy within reach: champions first, then monsters and minions. */
+  private nearestEnemy(range: number): { id: string; pos: Vec2 } | null {
+    const snap = this.snapshot;
+    const self = snap?.self;
+    if (!snap || !self) return null;
+    const near = (list: { id: string; pos: Vec2 }[]) => {
+      let best: { id: string; pos: Vec2 } | null = null;
+      let bestDist = range;
+      for (const x of list) {
+        const d = dist(x.pos, self.pos);
+        if (d <= bestDist) {
+          bestDist = d;
+          best = { id: x.id, pos: { x: x.pos.x, y: x.pos.y } };
+        }
+      }
+      return best;
+    };
+    return (
+      near(snap.champions.filter((c) => c.team !== this.selfTeam && c.alive)) ??
+      near([...snap.jungleMonsters, ...snap.minions.filter((m) => m.team !== this.selfTeam)])
+    );
+  }
+
+  /** An ability tapped on screen aims itself at the nearest enemy; with nobody in reach, the next tap aims it. */
+  private tapAbility(slot: AbilityKey) {
+    if (this.castMode?.slot === slot) {
+      this.castMode = null;
+      this.overlay.indicator = null;
+      return;
+    }
+    const ability = this.selfDef?.abilities[slot];
+    const enemy = ability ? this.nearestEnemy(ability.range ?? 700) : null;
+    if (enemy) {
+      this.mouseWorld = enemy.pos;
+      this.hoverEntityId = enemy.id;
+    } else {
+      this.hoverEntityId = null;
+    }
+    this.beginCast(slot, false);
+    if (!this.castMode) return;
+    if (enemy) this.executeCast(slot);
+    else this.hud.showToast("Tap where to aim");
+  }
+
+  private tapSummoner(slot: 1 | 2) {
+    this.hoverEntityId = this.nearestEnemy(700)?.id ?? null;
+    this.castSummoner(slot);
+  }
+
   private onMouseMove = (e: MouseEvent) => {
+    if (this.fromTouch()) return;
     this.mouse.x = e.clientX;
     this.mouse.y = e.clientY;
     const world = this.scene.screenToWorld(e.clientX, e.clientY);
@@ -320,6 +436,7 @@ export class GameController {
   }
 
   private onMouseDown = (e: MouseEvent) => {
+    if (this.fromTouch()) return;
     if ((e.target as HTMLElement).closest(".shop, .modal, .hud-bottom, .minimap-wrap, .chat-input, .hud-top")) return;
     if (this.settings.isOpen()) return;
 
